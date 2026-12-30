@@ -1190,7 +1190,7 @@ body:not(.bios-page) #bios { display: none; }
     dialog(`Edit ${m.n}`, `<form class="form" id="ed-f" novalidate>${fld("ed-n", "Name", m.n)}<div class="pair">${sel("ed-b", "Service", br, m.b)}${fld("ed-e", "Era", m.e)}</div><div class="pair">${sel("ed-p", "Position", pos, m.pos)}${sel("ed-d", "Dues", [["yes", "Paid this year"], ["no", "Not yet"], ["life", "Life member"]], m.d)}</div>${id === S.me ? "" : saveRow(true).replace("", "")}${id === S.me ? saveRow(false) : ""}</form>`);
     $("ed-f").onsubmit = e => { e.preventDefault(); const n = $("ed-n").value.trim(); if (n.length < 2) return;
       const wasOfficer = !!m.pos; Object.assign(m, { n, b: $("ed-b").value, e: $("ed-e").value.trim(), pos: $("ed-p").value, d: $("ed-d").value });
-      if (!wasOfficer && m.pos) S.privs[m.id] = { ...S.privs[m.id], ...defaultPrivs(m) };
+      if (!wasOfficer && m.pos) { const had = S.privs[m.id] || {}; S.privs[m.id] = { ...had, ...defaultPrivs(m), admin: !!had.admin || defaultPrivs(m).admin }; }
       save(); $("dlg").close(); renderAll(); };
     if ($("ed-del")) $("ed-del").onclick = () => { if (!confirmIt(`Remove ${m.n} from the roster?`)) return; S.members = S.members.filter(x => x.id !== id); unlinkMember(id); delete S.privs[id]; delete S.bios[id]; Object.values(S.att).forEach(a => { const i = a.indexOf(id); if (i >= 0) a.splice(i, 1); }); S.events.forEach(ev => ev.shifts.forEach(s => { const i = s[2].indexOf(id); if (i >= 0) s[2].splice(i, 1); })); save(); $("dlg").close(); renderAll(); };
   }
