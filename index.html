@@ -408,7 +408,7 @@ body:not(.bios-page) #bios { display: none; }
 <a class="tile" href="#/members"><span class="ic"><svg viewBox="0 0 24 24"><path d="M9 11a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 6.5M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></svg></span><b>Members<small>Roster and dues</small></b></a>
 <a class="tile" href="#/attendance"><span class="ic"><svg viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></svg></span><b>Attendance<small>Who came, quorum</small></b></a>
 <a class="tile" href="#/minutes"><span class="ic"><svg viewBox="0 0 24 24"><path d="M5 4h11l3 3v13H5zM8 10h8M8 14h8M8 18h5"/></svg></span><b>Minutes<small>Record or upload</small></b></a>
-<a class="tile" href="#/privs" data-perm="admin"><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6zM9 12l2 2 4-4"/></svg></span><b>Privileges<small>Who can see and change what</small></b></a>
+<a class="tile" href="#/privs" data-perm="admin"><span class="badge" id="t-privs" style="background:#B22234;color:#fff"></span><span class="ic"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 5-3.5 8.5-7 10-3.5-1.5-7-5-7-10V6zM9 12l2 2 4-4"/></svg></span><b>Privileges<small>Who can see and change what</small></b></a>
 </nav>
 </div>
 <div class="home-side">
@@ -1329,6 +1329,7 @@ body:not(.bios-page) #bios { display: none; }
   // ---- waiting accounts (admins)
   function renderWaiting() {
     const waiting = Object.entries(USERS).filter(([, u]) => !u.approved);
+    if ($("t-privs")) $("t-privs").textContent = waiting.length ? waiting.length + " waiting" : "";
     const linked = new Set(Object.values(USERS).filter(u => u.approved).map(u => String(u.memberId)));
     const opts = S.members.filter(m => !linked.has(String(m.id))).sort((a, b) => a.n.localeCompare(b.n));
     $("pv-wait").innerHTML = waiting.length ? `<h3 style="margin:0.4rem 0 0.6rem">Accounts waiting for approval</h3>` + waiting.map(([u, d]) => {
