@@ -505,6 +505,7 @@ body:not(.bios-page) #bios { display: none; }
 <div><label class="f" for="ev-date">Date</label><input type="date" id="ev-date"></div></div>
 <div class="pair"><div><label class="f" for="ev-time">Time</label><input type="text" id="ev-time" placeholder="7:00 to 11:00 AM"></div><div><label class="f" for="ev-where">Where</label><input type="text" id="ev-where" placeholder="Post home"></div></div>
 <div><label class="f" for="ev-shifts">Jobs that need people (one per line: job, how many)</label><textarea id="ev-shifts" placeholder="Kitchen, 4&#10;Serving, 3&#10;Cleanup, 2"></textarea></div>
+<label class="row" style="min-height:44px;gap:0.5rem"><input type="checkbox" id="ev-pub" style="width:1.1rem;height:1.1rem"> Show on the public events page (alpost778.com/events)</label>
 <div class="row"><button class="btn" type="submit">Add event</button><p class="ok" id="ev-ok" role="status"></p></div>
 </form></details>
 <div class="grid" id="ev-list"></div>
@@ -525,7 +526,7 @@ body:not(.bios-page) #bios { display: none; }
 <div><label class="f" for="bd-title">Subject</label><input type="text" id="bd-title" maxlength="90" placeholder="Flags for the cemetery on Saturday"></div>
 <div><label class="f" for="bd-body">Message</label><textarea id="bd-body" maxlength="800"></textarea></div>
 <div class="pair"><div><label class="f" for="bd-kind">Kind</label><select id="bd-kind"><option>General</option><option>Announcement</option><option>Sick call</option></select></div>
-<div data-perm="board"><label class="f">&nbsp;</label><label class="row" style="min-height:44px"><input type="checkbox" id="bd-pin" style="width:1.1rem;height:1.1rem"> Pin to the top</label></div></div>
+<div data-perm="board"><label class="f">&nbsp;</label><label class="row" style="min-height:44px"><input type="checkbox" id="bd-pin" style="width:1.1rem;height:1.1rem"> Pin to the top</label><label class="row" style="min-height:44px"><input type="checkbox" id="bd-pub" style="width:1.1rem;height:1.1rem"> Also show on the public page</label></div></div>
 <div class="row"><button class="btn" type="submit">Post</button><p class="ok" id="bd-ok" role="status"></p></div>
 </form></details>
 <div class="posts" id="bd-list"></div>
@@ -632,7 +633,7 @@ body:not(.bios-page) #bios { display: none; }
 </div></section>
 
 <section class="close home-only"><div class="wrap">
-<p>Members-only site for Stahl Post 778. Changes save for everyone right away. Questions about your account or what you can see: <a href="mailto:info@alpost778.com">info@alpost778.com</a>.</p>
+<p>Members-only site for Stahl Post 778. Events and news marked public appear at <a href="/events/">alpost778.com/events</a>. Changes save for everyone right away. Questions about your account or what you can see: <a href="mailto:info@alpost778.com">info@alpost778.com</a>.</p>
 </div></section>
 
 <div id="login">
@@ -648,6 +649,7 @@ body:not(.bios-page) #bios { display: none; }
 <div><label class="f" for="au-pw">Password</label><input type="password" id="au-pw" autocomplete="current-password"></div>
 <div class="row"><button class="btn" type="submit">Sign in</button><p class="ok" id="au-in-ok" role="status"></p></div>
 <p class="hint"><button type="button" class="link" id="au-go-up">Create an account</button> &middot; <button type="button" class="link" id="au-go-reset">Forgot your password?</button></p>
+<p class="hint"><a href="/events/">Public events and news</a></p>
 <p class="hint">Trouble signing in? Email the post at <a href="mailto:info@alpost778.com">info@alpost778.com</a>.</p>
 </form>
 <form class="form" id="au-up" novalidate hidden>
@@ -888,7 +890,7 @@ body:not(.bios-page) #bios { display: none; }
           ${done ? "" : `<div class="row" style="margin-top:0.35rem"><button type="button" class="btn small ${mine ? "" : "ghost"}" data-ev="${e.id}" data-si="${si}" ${!mine && full ? "disabled" : ""}>${mine ? "I'm working this (tap to drop)" : full ? "Full" : "I'll work this"}</button></div>`}</div>`;
       }).join("");
       const need = e.shifts.reduce((a, s) => a + s[1], 0), have = e.shifts.reduce((a, s) => a + Math.min(s[1], s[2].length), 0);
-      return `<article class="card event"${done ? ' style="opacity:0.72"' : ""}><span class="tag">${esc(e.k)}${done ? " · done" : ""}</span><h3>${esc(e.t)}</h3>
+      return `<article class="card event"${done ? ' style="opacity:0.72"' : ""}><span class="tag">${esc(e.k)}${done ? " · done" : ""}${e.pub ? " · on public page" : ""}</span><h3>${esc(e.t)}</h3>
         <p class="when">${esc(fmtDay(e.d))}, ${esc(e.time)}</p><p class="hint">${esc(e.w)}. ${have} of ${need} spots filled.</p>${can("events") ? `<div class="edit-row"><button type="button" class="btn small ghost" data-eved="${e.id}">Edit event</button></div>` : ""}<div class="shifts">${shifts}</div></article>`;
     };
     $("ev-list").innerHTML = up.map(card).join("") + past.map(card).join("") || `<p class="hint">No events of this kind.</p>`;
@@ -904,7 +906,7 @@ body:not(.bios-page) #bios { display: none; }
     e.preventDefault(); const ok = $("ev-ok"), t = $("ev-title").value.trim();
     if (t.length < 3 || !$("ev-date").value) { ok.className = "ok bad"; ok.textContent = "Add a name and a date."; return; }
     const shifts = $("ev-shifts").value.split("\n").map(l => l.split(",")).filter(p => p[0].trim()).map(([j, n]) => [j.trim(), Math.max(1, parseInt(n, 10) || 1), []]);
-    S.events.push({ id: Date.now(), k: $("ev-kind").value, t, d: $("ev-date").value, time: $("ev-time").value.trim() || "Time to be set", w: $("ev-where").value.trim() || "Post home", shifts: shifts.length ? shifts : [["Helpers", 2, []]] });
+    S.events.push({ id: Date.now(), k: $("ev-kind").value, t, d: $("ev-date").value, time: $("ev-time").value.trim() || "Time to be set", w: $("ev-where").value.trim() || "Post home", pub: $("ev-pub").checked, shifts: shifts.length ? shifts : [["Helpers", 2, []]] });
     save(); renderAll(); $("ev-form").reset(); ok.className = "ok"; ok.textContent = "Added. Members can sign up now.";
   });
 
@@ -912,9 +914,9 @@ body:not(.bios-page) #bios { display: none; }
   let bdK = "all";
   function renderBoard() {
     const list = S.posts.filter(p => bdK === "all" || p.k === bdK).sort((a, b) => ((b.pin ? 1 : 0) - (a.pin ? 1 : 0)) || b.d.localeCompare(a.d) || b.id - a.id);
-    $("bd-list").innerHTML = list.map(p => `<article class="post${p.pin ? " pinned" : ""}"><p class="meta">${p.pin ? "Pinned · " : ""}${esc(p.k)} · ${esc(byLine(p.by))} · ${esc(fmtShort(p.d))}</p><h3>${esc(p.t)}</h3><p class="x">${esc(p.x)}</p>
+    $("bd-list").innerHTML = list.map(p => `<article class="post${p.pin ? " pinned" : ""}"><p class="meta">${p.pin ? "Pinned · " : ""}${p.pub ? "On public page · " : ""}${esc(p.k)} · ${esc(byLine(p.by))} · ${esc(fmtShort(p.d))}</p><h3>${esc(p.t)}</h3><p class="x">${esc(p.x)}</p>
       ${p.r.map(([n, x]) => `<div class="reply"><b>${esc(n)}:</b> ${esc(x)}</div>`).join("")}
-      ${can("board") || p.uid === UID ? `<div class="edit-row">${p.uid === UID ? `<button type="button" class="btn small ghost" data-ped="${p.id}">Edit</button>` : ""}${can("board") ? `<button type="button" class="btn small ghost" data-ppin="${p.id}">${p.pin ? "Unpin" : "Pin"}</button>` : ""}<button type="button" class="btn small ghost danger" data-pdel="${p.id}">Remove</button></div>` : ""}
+      ${can("board") || p.uid === UID ? `<div class="edit-row">${p.uid === UID ? `<button type="button" class="btn small ghost" data-ped="${p.id}">Edit</button>` : ""}${can("board") ? `<button type="button" class="btn small ghost" data-ppin="${p.id}">${p.pin ? "Unpin" : "Pin"}</button><button type="button" class="btn small ghost" data-ppub="${p.id}">${p.pub ? "Take off public page" : "Put on public page"}</button>` : ""}<button type="button" class="btn small ghost danger" data-pdel="${p.id}">Remove</button></div>` : ""}
       <form class="row reply-f" data-p="${p.id}" style="margin-top:0.7rem"><input type="text" placeholder="Reply" aria-label="Reply" style="flex:1 1 12rem"><button class="btn small ghost" type="submit">Reply</button></form></article>`).join("") || `<p class="hint">Nothing here yet.</p>`;
     $("bd-list").querySelectorAll(".reply-f").forEach(f => f.onsubmit = e => {
       e.preventDefault(); const v = f.querySelector("input").value.trim(); if (!v) return;
@@ -923,12 +925,13 @@ body:not(.bios-page) #bios { display: none; }
     $("bd-list").querySelectorAll("[data-pdel]").forEach(b => b.onclick = () => { if (!confirmIt("Remove this post?")) return; S.posts = S.posts.filter(p => p.id !== +b.dataset.pdel); save(); renderBoard(); });
     $("bd-list").querySelectorAll("[data-ppin]").forEach(b => b.onclick = () => { const p = S.posts.find(x => x.id === +b.dataset.ppin); p.pin = !p.pin; save(); renderBoard(); });
     $("bd-list").querySelectorAll("[data-ped]").forEach(b => b.onclick = () => editPost(+b.dataset.ped));
+    $("bd-list").querySelectorAll("[data-ppub]").forEach(b => b.onclick = () => { const p = S.posts.find(x => x.id === +b.dataset.ppub); p.pub = !p.pub; save(); renderBoard(); });
   }
   document.querySelectorAll("#bd-chips .chip").forEach(b => b.onclick = () => { bdK = b.dataset.k; document.querySelectorAll("#bd-chips .chip").forEach(x => x.setAttribute("aria-pressed", x === b)); renderBoard(); });
   $("bd-form").addEventListener("submit", e => {
     e.preventDefault(); const ok = $("bd-ok"), t = $("bd-title").value.trim(), x = $("bd-body").value.trim();
     if (t.length < 3 || x.length < 3) { ok.className = "ok bad"; ok.textContent = "Add a subject and a message."; return; }
-    S.posts.push({ id: Date.now(), k: $("bd-kind").value, t, x, by: memberName(S.me), uid: UID, d: iso(today), pin: can("board") && $("bd-pin").checked, r: [] });
+    S.posts.push({ id: Date.now(), k: $("bd-kind").value, t, x, by: memberName(S.me), uid: UID, d: iso(today), pin: can("board") && $("bd-pin").checked, pub: can("board") && $("bd-pub").checked, r: [] });
     save(); renderBoard(); $("bd-form").reset(); ok.className = "ok"; ok.textContent = "Posted.";
   });
 
@@ -1173,11 +1176,11 @@ body:not(.bios-page) #bios { display: none; }
     const ev = S.events.find(x => x.id === id); if (!ev) return;
     const kinds = ["Ceremony", "Fundraiser", "Community", "Miscellaneous"].map(k => [k, k]);
     dialog("Edit event", `<form class="form" id="ed-f" novalidate>${fld("ed-t", "Event", ev.t)}<div class="pair">${sel("ed-k", "Kind", kinds, ev.k)}${fld("ed-d", "Date", ev.d, "date")}</div><div class="pair">${fld("ed-tm", "Time", ev.time)}${fld("ed-w", "Where", ev.w)}</div>
-      <div><label class="f" for="ed-s">Jobs that need people (one per line: job, how many). People already signed up stay on a job if you keep its name.</label><textarea id="ed-s">${esc(ev.shifts.map(s => `${s[0]}, ${s[1]}`).join("\n"))}</textarea></div>${saveRow(true)}</form>`);
+      <div><label class="f" for="ed-s">Jobs that need people (one per line: job, how many). People already signed up stay on a job if you keep its name.</label><textarea id="ed-s">${esc(ev.shifts.map(s => `${s[0]}, ${s[1]}`).join("\n"))}</textarea></div><label class="row" style="min-height:44px;gap:0.5rem"><input type="checkbox" id="ed-pub" ${ev.pub ? "checked" : ""} style="width:1.1rem;height:1.1rem"> Show on the public events page</label>${saveRow(true)}</form>`);
     $("ed-f").onsubmit = e => { e.preventDefault(); const t = $("ed-t").value.trim(); if (t.length < 2 || !$("ed-d").value) return;
       const old = Object.fromEntries(ev.shifts.map(s => [s[0].toLowerCase(), s[2]]));
       const shifts = $("ed-s").value.split("\n").map(l => l.split(",")).filter(p => p[0].trim()).map(([j, n]) => [j.trim(), Math.max(1, parseInt(n, 10) || 1), old[j.trim().toLowerCase()] || []]);
-      Object.assign(ev, { t, k: $("ed-k").value, d: $("ed-d").value, time: $("ed-tm").value.trim(), w: $("ed-w").value.trim(), shifts: shifts.length ? shifts : [["Helpers", 2, []]] }); save(); $("dlg").close(); renderAll(); };
+      Object.assign(ev, { t, k: $("ed-k").value, d: $("ed-d").value, time: $("ed-tm").value.trim(), w: $("ed-w").value.trim(), pub: $("ed-pub").checked, shifts: shifts.length ? shifts : [["Helpers", 2, []]] }); save(); $("dlg").close(); renderAll(); };
     $("ed-del").onclick = () => { if (!confirmIt("Delete this event?")) return; S.events = S.events.filter(x => x.id !== id); save(); $("dlg").close(); renderAll(); };
   }
   function editMember(id) {
@@ -1239,7 +1242,7 @@ body:not(.bios-page) #bios { display: none; }
   const fbApp = firebase.initializeApp({ apiKey: "AIzaSyD4QAxEbosGPRtncd6bhzXxg6no611hiUs", authDomain: "post-778.firebaseapp.com", projectId: "post-778", storageBucket: "post-778.firebasestorage.app", messagingSenderId: "925872248325", appId: "1:925872248325:web:e161f5b12992040148ae6c" });
   const auth = firebase.auth(), db = firebase.firestore();
   let UID = null, ME = null, USERS = {}, RAW = {}, SYNC = {}, LOADED = {}, UNSUB = [], started = false, rTimer = null;
-  const COLS = ["members", "dues", "meetings", "att", "events", "posts", "minutes", "bios"];
+  const COLS = ["members", "dues", "meetings", "att", "events", "posts", "minutes", "bios", "public"];
   const clean = o => JSON.parse(JSON.stringify(o));
   const canon = v => Array.isArray(v) ? "[" + v.map(canon).join(",") + "]" : (v && typeof v === "object") ? "{" + Object.keys(v).filter(k => v[k] !== undefined).sort().map(k => JSON.stringify(k) + ":" + canon(v[k])).join(",") + "}" : JSON.stringify(v ?? null);
   const same = (a, b) => canon(a) === canon(b);
@@ -1249,7 +1252,9 @@ body:not(.bios-page) #bios { display: none; }
 
   // S <-> documents (Firestore can't store arrays inside arrays, so shifts and replies become objects)
   function toDocs() {
-    const D = { members: {}, dues: {}, meetings: {}, att: {}, events: {}, posts: {}, minutes: {}, bios: {} };
+    const D = { members: {}, dues: {}, meetings: {}, att: {}, events: {}, posts: {}, minutes: {}, bios: {}, public: {} };
+    S.events.forEach(e => { if (e.pub) D.public["e" + e.id] = clean({ type: "event", t: e.t, k: e.k, d: e.d, time: e.time || "", w: e.w || "" }); });
+    S.posts.forEach(p => { if (p.pub) D.public["p" + p.id] = clean({ type: "news", t: p.t, x: p.x, k: p.k, d: p.d }); });
     S.members.forEach(m => { const { d, id, ...rest } = m; D.members[m.id] = clean(rest); D.dues[m.id] = { d: d || "no" }; });
     S.meetings.forEach(m => D.meetings[m.id] = clean(noId(m)));
     Object.entries(S.att).forEach(([k, ids]) => { if (ids && ids.length) D.att[k] = { ids: ids.slice() }; });
@@ -1286,6 +1291,7 @@ body:not(.bios-page) #bios { display: none; }
     COLS.forEach(c => {
       if (!LOADED[c]) return;
       if (c === "dues" && !can0("duesEdit") && !can0("members")) return;
+      if (c === "public" && !can0("events") && !can0("board")) return;
       const was = SYNC[c] || {}, now = D[c];
       Object.keys(now).forEach(id => { if (!same(was[id], now[id])) ops.push(["set", c, id, now[id]]); });
       Object.keys(was).forEach(id => { if (!(id in now)) ops.push(["del", c, id]); });
